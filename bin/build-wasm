@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+version=2.11.1
+build_dir=$(mktemp -d)
+trap 'rm -rf "$build_dir"' EXIT
+
+curl -fsSL "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@$version/dist/ruby+stdlib.wasm" \
+  -o "$build_dir/ruby.wasm"
+mkdir "$build_dir/etoji"
+cp -R etoji/lib etoji/db "$build_dir/etoji/"
+
+rbwasm _2.11.1_ pack "$build_dir/ruby.wasm" \
+  --dir "$build_dir/etoji::/etoji" \
+  -o docs/etoji.wasm
