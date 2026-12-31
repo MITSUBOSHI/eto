@@ -60,11 +60,12 @@ function showYear(year, focus = false) {
     [1, "翌年"],
   ]) {
     const target = year + offset;
+    const neighbor = target >= 1 && target <= 3000 ? dataFor(target) : null;
     const btn = element(
       "button",
-      target < 1 || target > 3000
-        ? label + "：範囲外"
-        : label + "　" + target + "年 " + textFor(dataFor(target)),
+      neighbor
+        ? `${label}　${target}年 ${neighbor.emoji} ${textFor(neighbor)}`
+        : label + "：範囲外",
     );
     btn.disabled = target < 1 || target > 3000;
     btn.onclick = () => showYear(target, true);
