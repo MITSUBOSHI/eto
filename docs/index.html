@@ -1,89 +1,142 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-gH2yIJqKdNHPEq0n4Mqa/HGKIhSkIHeL5AyhkYV8i59U5AR6csBvApHHNl/vI1Bx" crossorigin="anonymous">
-  <title>Etoji</title>
-  <style>
-    body {
-      background-image: url("./images/background.jpg");
-      background-size: cover;
-    }
-  </style>
-</head>
-<body onload="setup()">
-  <div class="container-sm p-5 col-md-10 flex-column">
-    <div id="prev-result" class="d-flex justify-content-center display-6"></div>
-    <div id="current-result" class="d-flex justify-content-center display-3"></div>
-    <div id="next-result" class="d-flex justify-content-center display-6"></div>
-    <div class="form-row">
-      <div class="form-group text-center">
-        <input id="year-input" type="number" min="1" max="3000" class="mt-4 w-40" />
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="年から干支、干支から年を調べる暦ツール。十二支と十干十二支の表示を切り替えられます。"
+    />
+    <title>eto | 年と干支を調べる</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <noscript>このページを使うにはJavaScriptを有効にしてください。</noscript>
+    <main>
+      <header>
+        <h1>eto</h1>
+        <p>年と干支を、行き来する。</p>
+      </header>
+      <div class="load-panel" id="load-panel">
+        <p id="load-status" role="status">準備しています</p>
+        <button id="retry" type="button" hidden>再読み込み</button>
       </div>
-      <div class="form-group text-center">
-        <button type="button" class="btn btn-lg btn-primary mt-4" onclick="main()">Run</button>
-      </div>
-    </div>
-  </div>
-  <script src="https://cdn.jsdelivr.net/npm/ruby-head-wasm-wasi@latest/dist/browser.umd.js"></script>
-  <script>
-
-    const { DefaultRubyVM } = window["ruby-wasm-wasi"];
-    const defaultYear = new Date().getFullYear();
-    let vm;
-
-    const setup = async() => {
-      await init();
-      await main();
-    }
-
-    const init = async() => {
-      const response = await fetch('./etoji.wasm')
-      const buffer = await response.arrayBuffer();
-      const module = await WebAssembly.compile(buffer);
-      const rubyVm = await DefaultRubyVM(module);
-      vm = rubyVm.vm;
-    }
-
-    const main = async () => {
-      const inputYear = document.getElementById('year-input').value
-      const res = vm.eval(`
-        load "etoji/lib/etoji.rb"
-
-        class CurrentAnimalDetector
-          def initialize(year:)
-            @year = year
-          end
-
-          def detect
-            result = ::Etoji.geto(year: @year, with_prev: true, with_next: true)
-
-            {
-              prev: { emoji: result[0].emoji, character: result[0].character, year: @year - 1 },
-              current: { emoji: result[1].emoji, character: result[1].character, year: @year },
-              next: { emoji: result[2].emoji, character: result[2].character, year: @year + 1 },
-            }.to_json
-          end
-        end
-        input_year = ${inputYear}
-        default_year = ${defaultYear}
-        selected_year = (input_year.to_s.empty?) ? default_year : input_year
-        CurrentAnimalDetector.new(year: selected_year).detect
-      `)
-
-      const json_string = res.toString()
-      const obj = JSON.parse(json_string)
-
-      const prevResult = document.getElementById('prev-result')
-      prevResult.innerText = `${obj.prev.emoji} ... ${obj.prev.year} (${obj.prev.character}年)`
-
-      const currentResult = document.getElementById('current-result')
-      currentResult.innerText = `${obj.current.emoji} ... ${obj.current.year} (${obj.current.character}年)`
-
-      const nextResult = document.getElementById('next-result')
-      nextResult.innerText = `${obj.next.emoji} ... ${obj.next.year} (${obj.next.character}年)`
-    }
-  </script>
-</body>
+      <fieldset
+        class="workspace"
+        id="workspace"
+        disabled
+        aria-busy="true"
+        aria-label="干支を調べる"
+      >
+        <div class="tabs" role="tablist" aria-label="調べ方">
+          <button
+            id="forward-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="forward"
+          >
+            年 → 干支
+          </button>
+          <button
+            id="reverse-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="reverse"
+            tabindex="-1"
+          >
+            干支 → 年
+          </button>
+        </div>
+        <fieldset>
+          <legend>表示モード</legend>
+          <div class="modes">
+            <label
+              ><input
+                type="radio"
+                name="mode"
+                value="animal"
+                checked
+              />十二支のみ</label
+            ><label
+              ><input type="radio" name="mode" value="full" />十干十二支</label
+            >
+          </div>
+        </fieldset>
+        <section id="forward" role="tabpanel" aria-labelledby="forward-tab">
+          <form id="year-form" novalidate>
+            <div class="row year-row">
+              <label
+                ><span>西暦</span
+                ><input
+                  id="year"
+                  inputmode="numeric"
+                  aria-describedby="year-hint year-error" /></label
+              ><button type="button" id="today">今年</button
+              ><button class="primary">干支を調べる</button>
+            </div>
+            <p id="year-hint" class="hint">
+              1〜3000年の整数を入力してください。
+            </p>
+            <p id="year-error" class="error" role="alert"></p>
+          </form>
+          <p id="year-status" class="status" hidden>
+            入力した条件で調べてください。
+          </p>
+          <div id="year-result" class="result" hidden aria-live="polite"></div>
+        </section>
+        <section
+          id="reverse"
+          role="tabpanel"
+          aria-labelledby="reverse-tab"
+          hidden
+        >
+          <form id="reverse-form" novalidate>
+            <fieldset>
+              <legend>十二支を選ぶ</legend>
+              <div id="choices" class="choices"></div>
+            </fieldset>
+            <div id="stem-area" class="stem" hidden>
+              <label for="stem">十干を選ぶ</label
+              ><select id="stem" aria-describedby="reverse-error"></select>
+              <p class="hint">
+                この十二支と組み合わせられる十干だけを表示しています。
+              </p>
+            </div>
+            <div class="row">
+              <label
+                ><span>開始年</span
+                ><input
+                  id="from"
+                  value="1900"
+                  inputmode="numeric"
+                  aria-describedby="reverse-error" /></label
+              ><label
+                ><span>終了年</span
+                ><input
+                  id="to"
+                  value="2100"
+                  inputmode="numeric"
+                  aria-describedby="reverse-error" /></label
+              ><button class="primary">年を調べる</button>
+            </div>
+            <p id="reverse-error" class="error" role="alert"></p>
+          </form>
+          <p id="reverse-status" class="status">
+            条件を選んで「年を調べる」を押してください。
+          </p>
+          <div
+            id="reverse-result"
+            class="result"
+            aria-live="polite"
+            hidden
+          ></div>
+        </section>
+        <footer>
+          西暦の年で判定します。旧正月や立春による年の切り替えには対応していません。
+        </footer>
+      </fieldset>
+    </main>
+  </body>
 </html>
