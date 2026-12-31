@@ -6,31 +6,47 @@ export function createYearDialog({ details, fullMode, onChange }) {
   let year,
     drag = null,
     animation = null,
-    pageScroll = 0;
+    pageScroll = 0,
+    pendingOffset = 0,
+    opened = false;
+  const cards = [];
   const valid = (value) => value >= 1 && value <= 3000;
   function render() {
-    track.replaceChildren();
     track.style.transform = "translateX(0px)";
-    for (const offset of [-1, 0, 1]) {
-      const card = document.createElement("div");
-      card.className = "modal-year-card";
-      card.dataset.offset = offset;
-      card.setAttribute("aria-hidden", "true");
-      if (valid(year + offset)) {
-        const d = details(year + offset);
-        for (const [text, className] of [
-          [`${d.year}年`, "modal-year-label"],
-          [d.emoji, "modal-emoji"],
-          [fullMode() ? d.character : d.branch, "modal-sign"],
-          [fullMode() ? d.reading : d.branchReading, "modal-reading"],
+    if (!cards.length) {
+      for (const offset of [-1, 0, 1]) {
+        const card = document.createElement("div");
+        card.className = "modal-year-card";
+        card.dataset.offset = offset;
+        card.setAttribute("aria-hidden", "true");
+        for (const className of [
+          "modal-year-label",
+          "modal-emoji",
+          "modal-sign",
+          "modal-reading",
         ]) {
           const el = document.createElement("div");
           el.className = className;
-          el.textContent = text;
           card.append(el);
         }
-      } else card.textContent = "この先の年は表示できません";
-      track.append(card);
+        track.append(card);
+        cards.push(card);
+      }
+    }
+    for (const card of cards) {
+      const target = year + Number(card.dataset.offset);
+      const d = valid(target) ? details(target) : null;
+      const texts = d
+        ? [
+            `${target}年`,
+            d.emoji,
+            fullMode() ? d.character : d.branch,
+            fullMode() ? d.reading : d.branchReading,
+          ]
+        : ["この先の年は表示できません", "", "", ""];
+      [...card.children].forEach((el, i) => {
+        el.textContent = texts[i];
+      });
     }
     const d = details(year);
     $("dialog-year-status").textContent =
@@ -45,10 +61,22 @@ export function createYearDialog({ details, fullMode, onChange }) {
     if (pointerId !== undefined && stage.hasPointerCapture(pointerId))
       stage.releasePointerCapture(pointerId);
   }
+  function finishMotion() {
+    if (!animation) return;
+    const motion = animation;
+    animation = null;
+    year += pendingOffset;
+    pendingOffset = 0;
+    render();
+    motion.cancel();
+  }
   async function settle(offset, from = 0) {
-    if (animation || !dialog.open) return;
+    if (!dialog.open) return;
+    finishMotion();
     if (!valid(year + offset)) offset = 0;
-    const target = -offset * stage.clientWidth;
+    const width = stage.clientWidth;
+    const target = -offset * width;
+    const remaining = Math.abs(target - from) / width;
     const motion = track.animate(
       [
         { transform: `translateX(${from}px)` },
@@ -57,25 +85,19 @@ export function createYearDialog({ details, fullMode, onChange }) {
       {
         duration: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? 0
-          : 220,
-        easing: "ease-out",
+          : Math.max(70, Math.min(150, remaining * 150)),
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
         fill: "forwards",
       },
     );
+    pendingOffset = offset;
     animation = motion;
     try {
       await motion.finished;
     } catch {
       return;
     }
-    if (animation !== motion || !dialog.open) return;
-    if (offset) {
-      year += offset;
-      onChange(year);
-    }
-    render();
-    animation = null;
-    motion.cancel();
+    if (animation === motion && dialog.open) finishMotion();
   }
   stage.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) {
@@ -83,17 +105,33 @@ export function createYearDialog({ details, fullMode, onChange }) {
       track.style.transform = "translateX(0px)";
       return;
     }
-    if (animation || (event.pointerType === "mouse" && event.button !== 0))
-      return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0 };
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    finishMotion();
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      dx: 0,
+      width: stage.clientWidth,
+      sampleX: event.clientX,
+      sampleTime: event.timeStamp,
+      lastX: event.clientX,
+      lastTime: event.timeStamp,
+    };
     stage.setPointerCapture(event.pointerId);
     stage.classList.add("dragging");
   });
   stage.addEventListener("pointermove", (event) => {
     if (!drag || drag.id !== event.pointerId) return;
+    if (event.timeStamp - drag.sampleTime > 80) {
+      drag.sampleX = drag.lastX;
+      drag.sampleTime = drag.lastTime;
+    }
+    drag.lastX = event.clientX;
+    drag.lastTime = event.timeStamp;
     let dx = Math.max(
-      -stage.clientWidth,
-      Math.min(stage.clientWidth, event.clientX - drag.x),
+      -drag.width,
+      Math.min(drag.width, event.clientX - drag.x),
     );
     if (!valid(year + (dx < 0 ? 1 : -1))) dx *= 0.25;
     drag.dx = dx;
@@ -101,10 +139,18 @@ export function createYearDialog({ details, fullMode, onChange }) {
   });
   stage.addEventListener("pointerup", (event) => {
     if (!drag || drag.id !== event.pointerId) return;
-    const { dx, y } = drag;
-    const threshold = Math.min(80, stage.clientWidth * 0.2);
+    const { dx, y, width, sampleX, sampleTime } = drag;
+    const elapsed = event.timeStamp - sampleTime;
+    const velocity =
+      elapsed > 0 && elapsed <= 120 ? (event.clientX - sampleX) / elapsed : 0;
+    const flick =
+      Math.abs(dx) >= 24 &&
+      Math.abs(velocity) >= 0.45 &&
+      Math.sign(velocity) === Math.sign(dx);
+    const threshold = Math.min(64, width * 0.18);
     const offset =
-      Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(event.clientY - y)
+      (Math.abs(dx) >= threshold || flick) &&
+      Math.abs(dx) > Math.abs(event.clientY - y)
         ? dx < 0
           ? 1
           : -1
@@ -132,20 +178,35 @@ export function createYearDialog({ details, fullMode, onChange }) {
       if (!drag) settle(event.key === "ArrowLeft" ? -1 : 1);
     }
   });
-  $("close-year-dialog").onclick = () => dialog.close();
-  dialog.addEventListener("close", () => {
+  function restorePage() {
+    if (!opened) return;
+    opened = false;
     cancelDrag();
-    animation?.cancel();
-    animation = null;
+    finishMotion();
+    onChange(year);
     track.replaceChildren();
+    cards.length = 0;
     document.documentElement.classList.remove("modal-open");
     document.body.style.top = "";
     window.scrollTo(0, pageScroll);
     $("open-year-dialog")?.focus({ preventScroll: true });
+  }
+  function close() {
+    dialog.close();
+    restorePage();
+  }
+  $("close-year-dialog").onclick = close;
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) restorePage();
   });
   return {
     open(value) {
       if (dialog.open) return;
+      opened = true;
       year = value;
       pageScroll = window.scrollY;
       document.body.style.top = `-${pageScroll}px`;

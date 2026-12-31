@@ -1,4 +1,4 @@
-import { createYearDialog } from "./year-dialog.js?v=dialog-10";
+import { createYearDialog } from "./year-dialog.js?v=quick-swipe-11";
 import { createRuntime } from "./runtime.js?v=picker-3";
 let runtime, cycle;
 const pageSize = 24;

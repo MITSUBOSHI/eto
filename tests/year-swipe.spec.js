@@ -120,3 +120,62 @@ test("normal card has no swipe navigation and neighbor buttons stay usable", asy
   await expect(page.locator("#year")).toHaveValue("2024");
   await expect(page.locator("#year-dialog")).not.toBeVisible();
 });
+
+test("rapid input is accepted during transitions and cards are reused", async ({
+  page,
+}) => {
+  await openYear(page);
+  const background = await page.locator("#year-result h2").elementHandle();
+  await page.locator("#open-year-dialog").click();
+  await page.locator(".modal-year-card").evaluateAll((cards) =>
+    cards.forEach((card) => {
+      card.dataset.reuseCheck = "yes";
+    }),
+  );
+  const duration = await page.evaluate(() => {
+    document.querySelector("#dialog-next").click();
+    const duration = document
+      .querySelector("#year-track")
+      .getAnimations()[0]
+      .effect.getTiming().duration;
+    for (let i = 0; i < 9; i++) document.querySelector("#dialog-next").click();
+    return duration;
+  });
+  expect(duration).toBeLessThanOrEqual(150);
+  await expect(page.locator("#dialog-year-status")).toContainText("2003年");
+  await expect(
+    page.locator('.modal-year-card[data-reuse-check="yes"]'),
+  ).toHaveCount(3);
+  expect(await background.evaluate((el) => el.isConnected)).toBe(true);
+  await page.locator("#close-year-dialog").click();
+  await expect(page.locator("#year")).toHaveValue("2003");
+});
+
+test("short fast flick switches years but a short held drag snaps back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openYear(page);
+  await page.locator("#open-year-dialog").click();
+  const box = await page.locator("#year-stage").boundingBox();
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 32, y);
+  await page.waitForTimeout(180);
+  await page.mouse.up();
+  await expect
+    .poll(() =>
+      page
+        .locator("#year-track")
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
+    )
+    .toBe(0);
+  await expect(page.locator("#dialog-year-status")).toContainText("1993年");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 32, y);
+  await page.mouse.up();
+  await expect(page.locator("#dialog-year-status")).toContainText("1994年");
+});

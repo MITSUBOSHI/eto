@@ -44,3 +44,17 @@ only to `tmp/`. HTML references versioned CSS and JavaScript for this update.
 
 The background image and search calculation were left unchanged: this probe
 did not demonstrate that either caused memory growth.
+
+## Modal swipe responsiveness
+
+The original modal used a fixed 220 ms transition and ignored input during it.
+Transitions now last 70–150 ms depending on remaining distance. A new input
+finishes the pending transition immediately rather than dropping the input.
+Tests verify that 10 immediate next-year actions advance 10 years, and that
+a short fast flick advances while a short held drag returns to its origin.
+
+Three card elements are reused for the lifetime of the open modal (node identity
+is checked in the browser test). The background result is updated once on close,
+rather than on each year change. The gesture width is read at pointer-down
+instead of on every move. These are reductions in work and configured latency;
+they are not measurements of iPhone frame rate or total process memory.
