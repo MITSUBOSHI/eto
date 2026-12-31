@@ -3,7 +3,9 @@
 See https://mitsuboshi.github.io/eto/
 
 The gold interface supports year-to-zodiac and zodiac-to-year lookups, with
-12-animal and 60 stem-and-branch display modes. The browser loads an 8.8 KB
+12-animal and 60 stem-and-branch display modes. Reverse lookup includes a
+looping swipe picker with arrow buttons and keyboard navigation; a collapsible
+list offers direct selection. Year fields use bounded number inputs. The browser loads an 8.8 KB
 lookup table generated from etoji 0.4.1, without starting Ruby WASM.
 
 ## Rebuild the lookup data

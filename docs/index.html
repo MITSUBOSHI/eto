@@ -9,8 +9,8 @@
     />
     <title>eto | 年と干支を調べる</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css?v=bounded-2" />
-    <script type="module" src="./app.js?v=bounded-2"></script>
+    <link rel="stylesheet" href="./style.css?v=picker-3" />
+    <script type="module" src="./app.js?v=picker-3"></script>
   </head>
   <body>
     <noscript>このページを使うにはJavaScriptを有効にしてください。</noscript>
@@ -71,6 +71,10 @@
                 ><span>西暦</span
                 ><input
                   id="year"
+                  type="number"
+                  min="1"
+                  max="3000"
+                  step="1"
                   inputmode="numeric"
                   aria-describedby="year-hint year-error" /></label
               ><button type="button" id="today">今年</button
@@ -95,7 +99,36 @@
           <form id="reverse-form" novalidate>
             <fieldset>
               <legend>十二支を選ぶ</legend>
-              <div id="choices" class="choices"></div>
+              <div class="zodiac-picker">
+                <p id="picker-hint" class="hint">
+                  左右にスワイプして干支を選べます。
+                </p>
+                <div
+                  id="zodiac-scroll"
+                  class="zodiac-scroll"
+                  tabindex="0"
+                  role="region"
+                  aria-label="十二支をスクロールして選ぶ"
+                  aria-describedby="picker-hint"
+                ></div>
+                <div class="picker-controls">
+                  <button
+                    id="previous-animal"
+                    type="button"
+                    aria-label="前の干支"
+                  >
+                    ←
+                  </button>
+                  <p id="selected-animal" role="status" aria-live="polite"></p>
+                  <button id="next-animal" type="button" aria-label="次の干支">
+                    →
+                  </button>
+                </div>
+              </div>
+              <details class="animal-list">
+                <summary>一覧から選ぶ</summary>
+                <div id="choices" class="choices"></div>
+              </details>
             </fieldset>
             <div id="stem-area" class="stem" hidden>
               <label for="stem">十干を選ぶ</label
@@ -110,6 +143,10 @@
                 ><input
                   id="from"
                   value="1900"
+                  type="number"
+                  min="1"
+                  max="3000"
+                  step="1"
                   inputmode="numeric"
                   aria-describedby="reverse-error" /></label
               ><label
@@ -117,6 +154,10 @@
                 ><input
                   id="to"
                   value="2100"
+                  type="number"
+                  min="1"
+                  max="3000"
+                  step="1"
                   inputmode="numeric"
                   aria-describedby="reverse-error" /></label
               ><button class="primary">年を調べる</button>

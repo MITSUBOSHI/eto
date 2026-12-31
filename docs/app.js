@@ -1,5 +1,6 @@
-import { createRuntime } from "./runtime.js?v=bounded-2";
-let runtime, cycle;
+import { createRuntime } from "./runtime.js?v=picker-3";
+import { createZodiacPicker } from "./zodiac-picker.js?v=picker-3";
+let runtime, cycle, picker;
 const pageSize = 24;
 let reverseSearch = null;
 const $ = (id) => document.getElementById(id);
@@ -108,9 +109,8 @@ function initReverse() {
     radio.value = a.branch;
     radio.checked = a.branch === branch;
     radio.onchange = () => {
-      branch = a.branch;
-      updateStems();
-      dirtyReverse();
+      selectAnimal(a.branch);
+      picker.setValue(branch);
     };
     label.append(
       radio,
@@ -119,7 +119,24 @@ function initReverse() {
     );
     $("choices").append(label);
   }
+  picker = createZodiacPicker({
+    container: $("zodiac-scroll"),
+    status: $("selected-animal"),
+    previous: $("previous-animal"),
+    next: $("next-animal"),
+    animals,
+    value: branch,
+    onChange: selectAnimal,
+  });
   updateStems();
+}
+function selectAnimal(value) {
+  if (branch === value) return;
+  branch = value;
+  for (const radio of document.querySelectorAll('[name="animal"]'))
+    radio.checked = radio.value === branch;
+  updateStems();
+  dirtyReverse();
 }
 function switchDirection(next) {
   direction = next;
@@ -130,6 +147,7 @@ function switchDirection(next) {
     $(id + "-tab").setAttribute("aria-selected", String(selected));
     $(id + "-tab").tabIndex = selected ? 0 : -1;
   }
+  if (next === "reverse") picker.align();
 }
 for (const id of ["forward", "reverse"]) {
   const tab = $(id + "-tab");
