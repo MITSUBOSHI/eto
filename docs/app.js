@@ -71,12 +71,46 @@ function showYear(year, focus = false) {
     btn.onclick = () => showYear(target, true);
     neighbors.append(btn);
   }
-  area.append(neighbors);
+  area.append(
+    element("p", "左スワイプで翌年、右スワイプで前年", "hint swipe-hint"),
+    neighbors,
+  );
   if (focus) {
     title.focus();
     title.scrollIntoView({ block: "center" });
   }
 }
+let yearSwipe = null;
+const yearCard = $("year-result");
+yearCard.addEventListener("pointerdown", (event) => {
+  yearSwipe = null;
+  if (
+    event.pointerType !== "touch" ||
+    !event.isPrimary ||
+    event.target.closest("button, input, select, a")
+  )
+    return;
+  yearSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+yearCard.addEventListener("pointermove", (event) => {
+  if (!yearSwipe || event.pointerId !== yearSwipe.id) return;
+  const dx = event.clientX - yearSwipe.x;
+  const dy = event.clientY - yearSwipe.y;
+  if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) yearSwipe = null;
+});
+yearCard.addEventListener("pointercancel", () => {
+  yearSwipe = null;
+});
+yearCard.addEventListener("pointerup", (event) => {
+  if (!yearSwipe || event.pointerId !== yearSwipe.id) return;
+  const dx = event.clientX - yearSwipe.x;
+  const dy = event.clientY - yearSwipe.y;
+  yearSwipe = null;
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const target = confirmedYear + (dx < 0 ? 1 : -1);
+  if (target >= 1 && target <= 3000 && !yearDirty && direction === "forward")
+    showYear(target);
+});
 function dirtyReverse() {
   reverseSearch = null;
   $("reverse-result").replaceChildren();

@@ -359,3 +359,15 @@ select[aria-invalid="true"] {
   gap: 12px;
   margin-top: 20px;
 }
+
+#year-result {
+  touch-action: pan-y pinch-zoom;
+}
+.swipe-hint {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .swipe-hint {
+    display: block;
+  }
+}
