@@ -40,7 +40,7 @@ test("tap opens a modal, wide dragging animates cards, close preserves year and 
   await expect(page.locator("#dialog-year-status")).toContainText(
     "1993年 癸酉",
   );
-  await drag(page, 0.5, 0.53);
+  await drag(page, 0.5, 0.55);
   await expect
     .poll(() =>
       page
@@ -178,4 +178,62 @@ test("short fast flick switches years but a short held drag snaps back", async (
   await page.mouse.move(x - 32, y);
   await page.mouse.up();
   await expect(page.locator("#dialog-year-status")).toContainText("1994年");
+});
+
+test("left and right taps navigate once, respect bounds, and do not turn a drag into a tap", async ({
+  page,
+}) => {
+  await openYear(page, 1993);
+  await page.locator("#open-year-dialog").click();
+  const stage = page.locator("#year-stage");
+  const box = await stage.boundingBox();
+  const left = { x: box.width * 0.25, y: box.height / 2 };
+  const right = { x: box.width * 0.75, y: box.height / 2 };
+  await stage.click({ position: right });
+  await expect(page.locator("#dialog-year-status")).toContainText("1994年");
+  await stage.click({ position: left });
+  await expect(page.locator("#dialog-year-status")).toContainText("1993年");
+  await drag(page, 0.9, 0.1);
+  await expect(page.locator("#dialog-year-status")).toContainText("1994年");
+  const x = box.x + right.x,
+    y = box.y + right.y;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 100, y);
+  await page.mouse.move(x, y);
+  await page.mouse.up();
+  await expect
+    .poll(() =>
+      stage.evaluate(
+        (el) => el.querySelector("#year-track").getAnimations().length,
+      ),
+    )
+    .toBe(0);
+  await expect(page.locator("#dialog-year-status")).toContainText("1994年");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await page.mouse.up();
+  await expect
+    .poll(() =>
+      page.locator("#year-track").evaluate((el) => el.getAnimations().length),
+    )
+    .toBe(0);
+  await expect(page.locator("#dialog-year-status")).toContainText("1994年");
+  await page.locator("#close-year-dialog").click();
+  for (const year of [1, 3000]) {
+    await page.locator("#year").fill(String(year));
+    await page.locator("#year").press("Enter");
+    await page.locator("#open-year-dialog").click();
+    await stage.click({ position: year === 1 ? left : right });
+    await expect
+      .poll(() =>
+        page.locator("#year-track").evaluate((el) => el.getAnimations().length),
+      )
+      .toBe(0);
+    await expect(page.locator("#dialog-year-status")).toContainText(
+      `${year}年`,
+    );
+    await page.locator("#close-year-dialog").click();
+  }
 });

@@ -112,6 +112,8 @@ export function createYearDialog({ details, fullMode, onChange }) {
       x: event.clientX,
       y: event.clientY,
       dx: 0,
+      startedAt: event.timeStamp,
+      maxDistance: 0,
       width: stage.clientWidth,
       sampleX: event.clientX,
       sampleTime: event.timeStamp,
@@ -123,6 +125,10 @@ export function createYearDialog({ details, fullMode, onChange }) {
   });
   stage.addEventListener("pointermove", (event) => {
     if (!drag || drag.id !== event.pointerId) return;
+    drag.maxDistance = Math.max(
+      drag.maxDistance,
+      Math.hypot(event.clientX - drag.x, event.clientY - drag.y),
+    );
     if (event.timeStamp - drag.sampleTime > 80) {
       drag.sampleX = drag.lastX;
       drag.sampleTime = drag.lastTime;
@@ -139,7 +145,26 @@ export function createYearDialog({ details, fullMode, onChange }) {
   });
   stage.addEventListener("pointerup", (event) => {
     if (!drag || drag.id !== event.pointerId) return;
-    const { dx, y, width, sampleX, sampleTime } = drag;
+    const { dx, x, y, width, sampleX, sampleTime, startedAt, maxDistance } =
+      drag;
+    const distance = Math.max(
+      maxDistance,
+      Math.hypot(event.clientX - x, event.clientY - y),
+    );
+    if (distance <= 10 && event.timeStamp - startedAt <= 400) {
+      const bounds = stage.getBoundingClientRect();
+      const inside =
+        event.clientX >= bounds.left &&
+        event.clientX <= bounds.right &&
+        event.clientY >= bounds.top &&
+        event.clientY <= bounds.bottom;
+      cancelDrag();
+      settle(
+        inside ? (event.clientX < bounds.left + bounds.width / 2 ? -1 : 1) : 0,
+        dx,
+      );
+      return;
+    }
     const elapsed = event.timeStamp - sampleTime;
     const velocity =
       elapsed > 0 && elapsed <= 120 ? (event.clientX - sampleX) / elapsed : 0;
