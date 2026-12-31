@@ -18,8 +18,9 @@ ruby bin/build-data
 Commit `docs/eto-data.json` with any etoji update. When upgrading the gem,
 update the expected version and data URL in `docs/runtime.js`, too.
 The 60-year cycle is checked against etoji for every supported year (1–3000)
-and every reverse lookup. `bin/build-wasm` and `docs/etoji.wasm` remain available
-for the earlier Ruby 4.1 / ruby.wasm 2.11.1 implementation; the site does not load them.
+and every reverse lookup. `bin/build-wasm` can build the earlier Ruby 4.1 / ruby.wasm 2.11.1 runtime
+into `tmp/etoji.wasm` for local experiments. WASM is not published.
+Reverse results are displayed in pages of 24 to bound rendering work.
 
 ## Run and test
 

@@ -1,5 +1,7 @@
-import { createRuntime } from "./runtime.js?v=lightweight-1";
+import { createRuntime } from "./runtime.js?v=bounded-2";
 let runtime, cycle;
+const pageSize = 24;
+let reverseSearch = null;
 const $ = (id) => document.getElementById(id);
 const currentYear = Math.min(3000, Math.max(1, new Date().getFullYear()));
 let direction = "forward",
@@ -75,6 +77,8 @@ function showYear(year, focus = false) {
   }
 }
 function dirtyReverse() {
+  reverseSearch = null;
+  $("reverse-result").replaceChildren();
   $("reverse-result").hidden = true;
   $("reverse-status").hidden = false;
   $("reverse-status").textContent = "入力した条件で調べてください。";
@@ -202,32 +206,77 @@ $("reverse-form").onsubmit = (e) => {
       from,
       to,
     );
-    const area = $("reverse-result");
-    area.hidden = false;
-    $("reverse-status").hidden = true;
-    area.replaceChildren();
-    const sign = mode === "full" ? stem + branch : branch;
-    area.append(
-      element("h2", sign + "年は" + (mode === "full" ? 60 : 12) + "年ごと"),
-      element("p", from + "〜" + to + "年 · " + years.length + "件", "hint"),
-    );
-    if (!years.length) {
-      area.append(element("p", "この範囲に該当する年はありません"));
-      return;
-    }
-    const list = element("div", "", "years");
-    for (const year of years) {
-      const btn = element("button", year + "年");
-      btn.append(element("small", sign));
-      btn.onclick = () => {
-        switchDirection("forward");
-        showYear(year, true);
-      };
-      list.append(btn);
-    }
-    area.append(list);
+    reverseSearch = {
+      years,
+      sign: mode === "full" ? stem + branch : branch,
+      period: mode === "full" ? 60 : 12,
+      from,
+      to,
+      page: 0,
+    };
+    showReversePage();
   } catch (error) {
     $("reverse-error").textContent = error.message;
+  }
+};
+function showReversePage(focus = false) {
+  const { years, sign, period, from, to, page } = reverseSearch;
+  const area = $("reverse-result");
+  area.replaceChildren();
+  area.hidden = false;
+  $("reverse-status").hidden = true;
+  const title = element("h2", sign + "年は" + period + "年ごと");
+  title.tabIndex = -1;
+  area.append(
+    title,
+    element("p", from + "〜" + to + "年 · " + years.length + "件", "hint"),
+  );
+  if (!years.length) {
+    area.append(element("p", "この範囲に該当する年はありません"));
+    return;
+  }
+  const start = page * pageSize;
+  const list = element("div", "", "years");
+  for (const year of years.slice(start, start + pageSize)) {
+    const btn = element("button", year + "年");
+    btn.dataset.year = year;
+    btn.append(element("small", sign));
+    list.append(btn);
+  }
+  area.append(list);
+  if (years.length > pageSize) {
+    const nav = element("nav", "", "pagination");
+    nav.setAttribute("aria-label", "検索結果のページ");
+    const previous = element("button", "前の24件");
+    previous.dataset.page = page - 1;
+    previous.disabled = page === 0;
+    const next = element("button", "次の24件");
+    next.dataset.page = page + 1;
+    next.disabled = start + pageSize >= years.length;
+    nav.append(
+      previous,
+      element(
+        "span",
+        `${start + 1}〜${Math.min(start + pageSize, years.length)}件`,
+      ),
+      next,
+    );
+    area.append(nav);
+  }
+  if (focus) {
+    title.focus();
+    title.scrollIntoView({ block: "start" });
+  }
+}
+$("reverse-result").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button || button.disabled || !reverseSearch) return;
+  if (button.dataset.year) {
+    switchDirection("forward");
+    showYear(Number(button.dataset.year), true);
+  } else if (button.dataset.page !== undefined) {
+    reverseSearch.page = Number(button.dataset.page);
+    showReversePage(true);
   }
 };
 async function initialize() {

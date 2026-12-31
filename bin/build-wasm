@@ -12,6 +12,7 @@ curl -fsSL "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@$version/dist/ruby+
 mkdir "$build_dir/etoji"
 cp -R etoji/lib etoji/db "$build_dir/etoji/"
 
+mkdir -p tmp
 rbwasm _2.11.1_ pack "$build_dir/ruby.wasm" \
   --dir "$build_dir/etoji::/etoji" \
-  -o docs/etoji.wasm
+  -o tmp/etoji.wasm

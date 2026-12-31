@@ -338,3 +338,12 @@ input[aria-invalid="true"],
 select[aria-invalid="true"] {
   border: 2px solid var(--accent);
 }
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
