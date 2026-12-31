@@ -112,8 +112,11 @@ function initReverse() {
       selectAnimal(a.branch);
       picker.setValue(branch);
     };
+    const emoji = element("span", a.emoji, "choice-emoji");
+    emoji.setAttribute("aria-hidden", "true");
     label.append(
       radio,
+      emoji,
       element("b", a.branch),
       element("small", a.branchReading),
     );

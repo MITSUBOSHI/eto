@@ -194,6 +194,11 @@ input[type="radio"] {
   width: 12px;
   min-height: 12px;
 }
+.choices .choice-emoji {
+  font-size: 28px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
 .choices b {
   font:
     28px/1.4 "Yu Mincho",
