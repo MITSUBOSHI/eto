@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'json'
+require_relative '../etoji/lib/etoji'
+
+cycle = (1984..2043).map do |year|
+  value = Etoji.geto_details(year: year)
+  {
+    character: value.character, reading: value.reading, emoji: value.emoji,
+    stem: value.jikkan.character, stemReading: value.jikkan.character_hiragana_kun,
+    branch: value.jyunishi.character, branchReading: value.jyunishi.character_hiragana_kun
+  }
+end
+File.write(File.expand_path('../docs/eto-data.json', __dir__), JSON.generate({ version: Etoji::VERSION, baseYear: 1984, cycle: cycle }) + "\n")

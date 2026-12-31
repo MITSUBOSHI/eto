@@ -5,7 +5,8 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: "http://127.0.0.1:8765",
-    launchOptions: process.env.CHROMIUM_PATH
+    browserName: process.env.BROWSER || "chromium",
+    launchOptions: process.env.BROWSER !== "webkit" && process.env.CHROMIUM_PATH
       ? { executablePath: process.env.CHROMIUM_PATH }
       : {},
   },

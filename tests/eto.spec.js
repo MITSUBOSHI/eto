@@ -4,10 +4,11 @@ test("both display modes, reverse lookup, and preserved input", async ({
   page,
 }) => {
   const errors = [];
-  const wasmRequests = [];
+  const dataRequests = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("request", (request) => {
-    if (request.url().includes("etoji.wasm")) wasmRequests.push(request.url());
+    if (request.url().includes("eto-data.json"))
+      dataRequests.push(request.url());
   });
   await page.goto("/");
   await expect(page.locator("#year")).toBeEnabled({ timeout: 60000 });
@@ -41,7 +42,7 @@ test("both display modes, reverse lookup, and preserved input", async ({
   await page.getByRole("button", { name: "今年", exact: true }).click();
   const currentYear = await page.evaluate(() => new Date().getFullYear());
   await expect(page.locator("#year")).toHaveValue(String(currentYear));
-  expect(wasmRequests).toHaveLength(1);
+  expect(dataRequests).toHaveLength(1);
   expect(errors).toEqual([]);
 });
 
@@ -92,7 +93,7 @@ test("bounds, invalid inputs, impossible pairs, and empty results", async ({
 });
 
 test("loading failure can be retried", async ({ page }) => {
-  await page.route("**/etoji.wasm*", (route) =>
+  await page.route("**/eto-data.json*", (route) =>
     route.fulfill({ status: 503, body: "unavailable" }),
   );
   await page.goto("/");
@@ -100,7 +101,7 @@ test("loading failure can be retried", async ({ page }) => {
     "読み込めませんでした",
   );
   await expect(page.locator("#year")).toBeDisabled();
-  await page.unroute("**/etoji.wasm*");
+  await page.unroute("**/eto-data.json*");
   await page.getByRole("button", { name: "再読み込み" }).click();
   await expect(page.locator("#year")).toBeEnabled({ timeout: 60000 });
   await expect(page.locator("#year-result")).toBeVisible();
@@ -125,14 +126,18 @@ test("responsive layout and keyboard tabs", async ({ page }) => {
   }
 });
 
-test("runtime script failure can be retried", async ({ page }) => {
-  await page.route("**/browser.umd.js", (route) => route.abort());
+test("works without WebAssembly or third-party scripts", async ({ page }) => {
+  const wasmRequests = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "WebAssembly", { value: undefined });
+  });
+  page.on("request", (request) => {
+    if (/\.wasm|jsdelivr/.test(request.url())) wasmRequests.push(request.url());
+  });
   await page.goto("/");
-  await expect(page.locator("#load-status")).toContainText(
-    "読み込めませんでした",
-  );
-  await expect(page.locator("#year")).toBeDisabled();
-  await page.unroute("**/browser.umd.js");
-  await page.getByRole("button", { name: "再読み込み" }).click();
-  await expect(page.locator("#year")).toBeEnabled({ timeout: 60000 });
+  await expect(page.locator("#year")).toBeEnabled();
+  await page.locator("#year").fill("2024");
+  await page.locator("#year").press("Enter");
+  await expect(page.locator(".sign")).toHaveText("辰");
+  expect(wasmRequests).toEqual([]);
 });

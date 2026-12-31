@@ -2,35 +2,26 @@
 
 See https://mitsuboshi.github.io/eto/
 
-Runs Ruby 4.1 with ruby.wasm 2.11.1.
+The gold interface supports year-to-zodiac and zodiac-to-year lookups, with
+12-animal and 60 stem-and-branch display modes. The browser loads an 8.8 KB
+lookup table generated from etoji 0.4.1, without starting Ruby WASM.
 
-| Dependency | Version |
-| --- | --- |
-| Ruby | 4.1.0 |
-| ruby.wasm / ruby_wasm build tool | 2.11.1 |
-| etoji submodule | 0.4.1 |
-| Playwright (development only) | 1.66.1 |
+## Rebuild the lookup data
 
-## Rebuild the WASM binary
-
-Requires Ruby and curl.
+Requires Ruby 3.3 or later:
 
 ```sh
 git submodule update --init --recursive
-gem install ruby_wasm -v 2.11.1
-bash bin/build-wasm
+ruby bin/build-data
 ```
 
-The build packages Ruby's standard library and the `etoji` source and data into
-`docs/etoji.wasm`. Keep the ruby.wasm version in `bin/build-wasm` and the
-JavaScript URL in `docs/runtime.js` in sync. When updating etoji, also update
-the WASM cache version in `docs/runtime.js`.
+Commit `docs/eto-data.json` with any etoji update. When upgrading the gem,
+update the expected version and data URL in `docs/runtime.js`, too.
+The 60-year cycle is checked against etoji for every supported year (1–3000)
+and every reverse lookup. `bin/build-wasm` and `docs/etoji.wasm` remain available
+for the earlier Ruby 4.1 / ruby.wasm 2.11.1 implementation; the site does not load them.
 
 ## Run and test
-
-The production page uses the gold design with both lookup directions and both
-zodiac display modes. Calculations run in Ruby WASM using etoji; the standalone
-preview in `docs/wireframes/` is only a design reference.
 
 Serve the site locally with Python 3:
 
@@ -38,10 +29,10 @@ Serve the site locally with Python 3:
 python3 -m http.server 8765 --bind 127.0.0.1 --directory docs
 ```
 
-Open http://127.0.0.1:8765/. The Ruby runtime script is fetched from jsDelivr.
-Bootstrap is no longer needed; the page uses `docs/style.css`.
+Open http://127.0.0.1:8765/. All runtime assets are served from this site.
+The standalone preview in `docs/wireframes/` is a design reference.
 
-Browser tests require Node.js, npm, and Python 3:
+Browser tests use Playwright 1.66.1 and require Node.js, npm, Python 3, and Ruby:
 
 ```sh
 npm ci
@@ -49,9 +40,11 @@ npx playwright install chromium
 npm test
 ```
 
+Set `RUBY` to a Ruby executable if it is not on PATH. Set `BROWSER=webkit`
+to run with WebKit after installing it with `npx playwright install webkit`.
 Tests start their own local server. They cover both lookup directions, display
-modes, invalid inputs, range boundaries, empty results, input preservation,
-keyboard tabs, responsive widths, and recovery from runtime loading failures.
+modes, input validation, range boundaries, input preservation, keyboard tabs,
+responsive widths, loading recovery, and operation without WebAssembly.
 
 GitHub Pages publishes `main:/docs`; pushing a feature branch does not update
 the public site.

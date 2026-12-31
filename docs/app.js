@@ -1,4 +1,4 @@
-import { createRuntime } from "./runtime.js";
+import { createRuntime } from "./runtime.js?v=lightweight-1";
 let runtime, cycle;
 const $ = (id) => document.getElementById(id);
 const currentYear = Math.min(3000, Math.max(1, new Date().getFullYear()));
