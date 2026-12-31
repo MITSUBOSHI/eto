@@ -89,7 +89,7 @@ function updateStems() {
   const candidates = cycle.filter((d) => d.branch === branch);
   const unique = [...new Map(candidates.map((d) => [d.stem, d])).values()];
   if (!unique.some((d) => d.stem === stem)) stem = "";
-  $("stem").replaceChildren(new Option("十干を選んでください", ""));
+  $("stem").replaceChildren(new Option("指定しない（すべての十干）", ""));
   for (const d of unique)
     $("stem").add(new Option(d.stem + " " + d.stemReading, d.stem));
   $("stem").value = stem;
@@ -198,11 +198,6 @@ $("reverse-form").onsubmit = (e) => {
   e.preventDefault();
   dirtyReverse();
   try {
-    if (mode === "full" && !stem) {
-      $("stem").setAttribute("aria-invalid", "true");
-      $("stem").focus();
-      throw new Error("十干を選んでください。");
-    }
     const from = parseYear("from"),
       to = parseYear("to");
     if (from > to) {
@@ -212,14 +207,14 @@ $("reverse-form").onsubmit = (e) => {
     }
     const years = runtime.findYears(
       branch,
-      mode === "full" ? stem : null,
+      mode === "full" && stem ? stem : null,
       from,
       to,
     );
     reverseSearch = {
       years,
       sign: mode === "full" ? stem + branch : branch,
-      period: mode === "full" ? 60 : 12,
+      period: mode === "full" && stem ? 60 : 12,
       from,
       to,
       page: 0,
@@ -250,7 +245,7 @@ function showReversePage(focus = false) {
   for (const year of years.slice(start, start + pageSize)) {
     const btn = element("button", year + "年");
     btn.dataset.year = year;
-    btn.append(element("small", sign));
+    btn.append(element("small", textFor(dataFor(year))));
     list.append(btn);
   }
   area.append(list);

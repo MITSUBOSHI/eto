@@ -73,7 +73,9 @@ test("bounds, invalid inputs, impossible pairs, and empty results", async ({
   await expect(page.locator("#stem")).toHaveValue("");
   await expect(page.locator("#stem option")).toHaveCount(6);
   await page.getByRole("button", { name: "年を調べる", exact: true }).click();
-  await expect(page.locator("#reverse-error")).toContainText("十干を選んで");
+  await expect(page.locator("#reverse-error")).toBeEmpty();
+  await expect(page.locator("#reverse-result")).toContainText("丑年は12年ごと");
+  await expect(page.locator(".years button")).toHaveCount(17);
   await page.locator('[name=animal][value="辰"]').check();
   await page.locator("#stem").selectOption("甲");
   await page.locator("#from").fill("2025");
