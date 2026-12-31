@@ -69,17 +69,11 @@ test("bounds, invalid inputs, impossible pairs, and empty results", async ({
   await page.locator("#year").press("Enter");
   await page.getByLabel("十干十二支", { exact: true }).check();
   await page.getByRole("tab", { name: "干支 → 年" }).click();
-  await page.locator(".animal-list").evaluate((el) => {
-    el.open = true;
-  });
   await page.locator('[name=animal][value="丑"]').check();
   await expect(page.locator("#stem")).toHaveValue("");
   await expect(page.locator("#stem option")).toHaveCount(6);
   await page.getByRole("button", { name: "年を調べる", exact: true }).click();
   await expect(page.locator("#reverse-error")).toContainText("十干を選んで");
-  await page.locator(".animal-list").evaluate((el) => {
-    el.open = true;
-  });
   await page.locator('[name=animal][value="辰"]').check();
   await page.locator("#stem").selectOption("甲");
   await page.locator("#from").fill("2025");
@@ -156,9 +150,6 @@ test("all 250 results remain reachable with bounded rendering", async ({
   await page.goto("/");
   await expect(page.locator("#year")).toBeEnabled();
   await page.getByRole("tab", { name: "干支 → 年" }).click();
-  await page.locator(".animal-list").evaluate((el) => {
-    el.open = true;
-  });
   await page.locator('[name=animal][value="辰"]').check();
   await page.locator("#from").fill("1");
   await page.locator("#to").fill("3000");

@@ -9,8 +9,8 @@
     />
     <title>eto | 年と干支を調べる</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css?v=emoji-4" />
-    <script type="module" src="./app.js?v=emoji-4"></script>
+    <link rel="stylesheet" href="./style.css?v=list-5" />
+    <script type="module" src="./app.js?v=list-5"></script>
   </head>
   <body>
     <noscript>このページを使うにはJavaScriptを有効にしてください。</noscript>
@@ -99,36 +99,7 @@
           <form id="reverse-form" novalidate>
             <fieldset>
               <legend>十二支を選ぶ</legend>
-              <div class="zodiac-picker">
-                <p id="picker-hint" class="hint">
-                  左右にスワイプして干支を選べます。
-                </p>
-                <div
-                  id="zodiac-scroll"
-                  class="zodiac-scroll"
-                  tabindex="0"
-                  role="region"
-                  aria-label="十二支をスクロールして選ぶ"
-                  aria-describedby="picker-hint"
-                ></div>
-                <div class="picker-controls">
-                  <button
-                    id="previous-animal"
-                    type="button"
-                    aria-label="前の干支"
-                  >
-                    ←
-                  </button>
-                  <p id="selected-animal" role="status" aria-live="polite"></p>
-                  <button id="next-animal" type="button" aria-label="次の干支">
-                    →
-                  </button>
-                </div>
-              </div>
-              <details class="animal-list">
-                <summary>一覧から選ぶ</summary>
-                <div id="choices" class="choices"></div>
-              </details>
+              <div id="choices" class="choices"></div>
             </fieldset>
             <div id="stem-area" class="stem" hidden>
               <label for="stem">十干を選ぶ</label
