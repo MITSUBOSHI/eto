@@ -1,3 +1,4 @@
+import { createYearDialog } from "./year-dialog.js?v=dialog-10";
 import { createRuntime } from "./runtime.js?v=picker-3";
 let runtime, cycle;
 const pageSize = 24;
@@ -71,46 +72,28 @@ function showYear(year, focus = false) {
     btn.onclick = () => showYear(target, true);
     neighbors.append(btn);
   }
-  area.append(
-    element("p", "左スワイプで翌年、右スワイプで前年", "hint swipe-hint"),
-    neighbors,
+  const open = element(
+    "button",
+    "タップしてスワイプモードを開く",
+    "open-swipe",
   );
+  open.id = "open-year-dialog";
+  open.setAttribute("aria-haspopup", "dialog");
+  open.onclick = () => yearDialog.open(confirmedYear);
+  area.append(open, neighbors);
   if (focus) {
     title.focus();
     title.scrollIntoView({ block: "center" });
   }
 }
-let yearSwipe = null;
-const yearCard = $("year-result");
-yearCard.addEventListener("pointerdown", (event) => {
-  yearSwipe = null;
-  if (
-    event.pointerType !== "touch" ||
-    !event.isPrimary ||
-    event.target.closest("button, input, select, a")
-  )
-    return;
-  yearSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+const yearDialog = createYearDialog({
+  details: dataFor,
+  fullMode: () => mode === "full",
+  onChange: (year) => showYear(year),
 });
-yearCard.addEventListener("pointermove", (event) => {
-  if (!yearSwipe || event.pointerId !== yearSwipe.id) return;
-  const dx = event.clientX - yearSwipe.x;
-  const dy = event.clientY - yearSwipe.y;
-  if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) yearSwipe = null;
-});
-yearCard.addEventListener("pointercancel", () => {
-  yearSwipe = null;
-});
-yearCard.addEventListener("pointerup", (event) => {
-  if (!yearSwipe || event.pointerId !== yearSwipe.id) return;
-  const dx = event.clientX - yearSwipe.x;
-  const dy = event.clientY - yearSwipe.y;
-  yearSwipe = null;
-  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const target = confirmedYear + (dx < 0 ? 1 : -1);
-  if (target >= 1 && target <= 3000 && !yearDirty && direction === "forward")
-    showYear(target);
-});
+$("year-result").onclick = (event) => {
+  if (!event.target.closest("button")) yearDialog.open(confirmedYear);
+};
 function dirtyReverse() {
   reverseSearch = null;
   $("reverse-result").replaceChildren();

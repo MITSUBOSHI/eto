@@ -9,8 +9,8 @@
     />
     <title>eto | 年と干支を調べる</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css?v=year-swipe-9" />
-    <script type="module" src="./app.js?v=year-swipe-9"></script>
+    <link rel="stylesheet" href="./style.css?v=dialog-10" />
+    <script type="module" src="./app.js?v=dialog-10"></script>
   </head>
   <body>
     <noscript>このページを使うにはJavaScriptを有効にしてください。</noscript>
@@ -149,5 +149,35 @@
         </footer>
       </fieldset>
     </main>
+    <dialog
+      id="year-dialog"
+      aria-labelledby="dialog-title"
+      aria-describedby="dialog-hint"
+    >
+      <div class="dialog-heading">
+        <h2 id="dialog-title">干支をめくる</h2>
+        <button id="close-year-dialog" type="button" autofocus>閉じる ×</button>
+      </div>
+      <p id="dialog-hint">左右にスワイプして、前年・翌年へ</p>
+      <div
+        id="year-stage"
+        tabindex="0"
+        role="group"
+        aria-label="年をスワイプで切り替える"
+      >
+        <div id="year-track"></div>
+      </div>
+      <p
+        id="dialog-year-status"
+        class="dialog-status"
+        role="status"
+        aria-live="polite"
+      ></p>
+      <div class="dialog-controls">
+        <button id="dialog-previous" type="button">← 前年</button>
+        <span aria-hidden="true">← スワイプ →</span>
+        <button id="dialog-next" type="button">翌年 →</button>
+      </div>
+    </dialog>
   </body>
 </html>
