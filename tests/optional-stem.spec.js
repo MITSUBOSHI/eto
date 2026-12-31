@@ -16,18 +16,18 @@ test("optional stem searches all matching years and labels each with its full zo
   await search.click();
   await expect(page.locator("#reverse-result h2")).toHaveText("辰年は12年ごと");
   await expect(page.locator(".years button")).toHaveText([
-    "2000年庚辰",
-    "2012年壬辰",
-    "2024年甲辰",
-    "2036年丙辰",
-    "2048年戊辰",
+    "2000年庚辰かのえたつ",
+    "2012年壬辰みずのえたつ",
+    "2024年甲辰きのえたつ",
+    "2036年丙辰ひのえたつ",
+    "2048年戊辰つちのえたつ",
   ]);
   await page.locator("#stem").selectOption("甲");
   await search.click();
   await expect(page.locator("#reverse-result h2")).toHaveText(
     "甲辰年は60年ごと",
   );
-  await expect(page.locator(".years button")).toHaveText(["2024年甲辰"]);
+  await expect(page.locator(".years button")).toHaveText(["2024年甲辰きのえたつ"]);
   await page.locator("#stem").selectOption("");
   await page.locator("#from").fill("1");
   await page.locator("#to").fill("3000");

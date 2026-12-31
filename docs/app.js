@@ -245,7 +245,11 @@ function showReversePage(focus = false) {
   for (const year of years.slice(start, start + pageSize)) {
     const btn = element("button", year + "年");
     btn.dataset.year = year;
-    btn.append(element("small", textFor(dataFor(year))));
+    const detail = dataFor(year);
+    btn.append(
+      element("small", textFor(detail)),
+      element("span", readFor(detail), "reading"),
+    );
     list.append(btn);
   }
   area.append(list);

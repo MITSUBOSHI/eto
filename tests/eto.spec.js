@@ -21,10 +21,10 @@ test("both display modes, reverse lookup, and preserved input", async ({
   await page.getByRole("tab", { name: "干支 → 年" }).click();
   await page.getByRole("button", { name: "年を調べる", exact: true }).click();
   await expect(page.locator(".years button")).toHaveText([
-    "1904年甲辰",
-    "1964年甲辰",
-    "2024年甲辰",
-    "2084年甲辰",
+    "1904年甲辰きのえたつ",
+    "1964年甲辰きのえたつ",
+    "2024年甲辰きのえたつ",
+    "2084年甲辰きのえたつ",
   ]);
   await page.getByLabel("十二支のみ", { exact: true }).check();
   await expect(page.locator("#reverse-result")).toBeHidden();
